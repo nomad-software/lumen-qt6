@@ -1,0 +1,7 @@
+// Generated Qt6 QtOpenGL module for Lumen.
+// Import types/enums from `qt6.qtopengl_types` and individual classes from `qt6.qtopengl.<class_lower>`.
+import qt6.qtopengl_types;
+
+pub func moduleName() -> str {
+    return "QtOpenGL";
+}

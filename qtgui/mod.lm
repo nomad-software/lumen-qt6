@@ -1,0 +1,7 @@
+// Generated Qt6 QtGui module for Lumen.
+// Import types/enums from `qt6.qtgui_types` and individual classes from `qt6.qtgui.<class_lower>`.
+import qt6.qtgui_types;
+
+pub func moduleName() -> str {
+    return "QtGui";
+}

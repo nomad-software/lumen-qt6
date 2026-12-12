@@ -1,0 +1,7 @@
+// Generated Qt6 QtWidgets module for Lumen.
+// Import types/enums from `qt6.qtwidgets_types` and individual classes from `qt6.qtwidgets.<class_lower>`.
+import qt6.qtwidgets_types;
+
+pub func moduleName() -> str {
+    return "QtWidgets";
+}

@@ -1,0 +1,124 @@
+// Hand-written QtGui QVariant boxing/unboxing and QImage pixel-copy helpers.
+// Safe wrappers over qt6c_gui_variant_* / qt6c_gui_image_from_bytes (libqt6c_qtgui).
+
+import qt6.qtcore_types;
+import qt6.qtgui_types;
+import qt6.rt;
+
+pub const GV_NONE: i32 = 0;
+pub const GV_ICON: i32 = 1;
+pub const GV_FONT: i32 = 2;
+pub const GV_BRUSH: i32 = 3;
+pub const GV_PIXMAP: i32 = 4;
+pub const GV_IMAGE: i32 = 5;
+pub const GV_PEN: i32 = 6;
+pub const GV_KEYSEQUENCE: i32 = 7;
+pub const GV_CURSOR: i32 = 8;
+pub const GV_PALETTE: i32 = 9;
+pub const GV_TRANSFORM: i32 = 10;
+pub const GV_REGION: i32 = 11;
+pub const GV_COLOR: i32 = 12;
+
+extern "C" {
+    func qt6c_gui_variant_from(kind: i32, p: *const void) -> *inout void;
+    func qt6c_gui_variant_color(c: rt.QColor) -> *inout void;
+    func qt6c_gui_variant_kind(v: *const void) -> i32;
+    func qt6c_gui_variant_take(v: *const void, kind: i32) -> *inout void;
+    func qt6c_gui_variant_to_color(v: *const void) -> rt.QColor;
+    func qt6c_gui_image_from_bytes(data: *const u8, n: isize, width: i32, height: i32, bytes_per_line: i64, format: i64) -> *inout void;
+}
+
+pub func kind(v: in qtcore_types.QVariant) -> i32 {
+    return unsafe(qt6c_gui_variant_kind(unsafe(cast!(*const void)(v.raw))));
+}
+
+pub func fromColor(c: rt.QColor) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_color(c)) };
+}
+
+pub func toColor(v: in qtcore_types.QVariant) -> rt.QColor {
+    return unsafe(qt6c_gui_variant_to_color(unsafe(cast!(*const void)(v.raw))));
+}
+
+pub func fromIcon(x: in qtgui_types.QIcon) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_ICON, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toIcon(v: in qtcore_types.QVariant) -> qtgui_types.QIcon {
+    return qtgui_types.QIcon { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_ICON)) };
+}
+
+pub func fromFont(x: in qtgui_types.QFont) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_FONT, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toFont(v: in qtcore_types.QVariant) -> qtgui_types.QFont {
+    return qtgui_types.QFont { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_FONT)) };
+}
+
+pub func fromBrush(x: in qtgui_types.QBrush) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_BRUSH, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toBrush(v: in qtcore_types.QVariant) -> qtgui_types.QBrush {
+    return qtgui_types.QBrush { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_BRUSH)) };
+}
+
+pub func fromPixmap(x: in qtgui_types.QPixmap) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_PIXMAP, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toPixmap(v: in qtcore_types.QVariant) -> qtgui_types.QPixmap {
+    return qtgui_types.QPixmap { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_PIXMAP)) };
+}
+
+pub func fromImage(x: in qtgui_types.QImage) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_IMAGE, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toImage(v: in qtcore_types.QVariant) -> qtgui_types.QImage {
+    return qtgui_types.QImage { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_IMAGE)) };
+}
+
+pub func fromPen(x: in qtgui_types.QPen) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_PEN, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toPen(v: in qtcore_types.QVariant) -> qtgui_types.QPen {
+    return qtgui_types.QPen { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_PEN)) };
+}
+
+pub func fromKeySequence(x: in qtgui_types.QKeySequence) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_KEYSEQUENCE, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toKeySequence(v: in qtcore_types.QVariant) -> qtgui_types.QKeySequence {
+    return qtgui_types.QKeySequence { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_KEYSEQUENCE)) };
+}
+
+pub func fromCursor(x: in qtgui_types.QCursor) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_CURSOR, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toCursor(v: in qtcore_types.QVariant) -> qtgui_types.QCursor {
+    return qtgui_types.QCursor { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_CURSOR)) };
+}
+
+pub func fromPalette(x: in qtgui_types.QPalette) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_PALETTE, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toPalette(v: in qtcore_types.QVariant) -> qtgui_types.QPalette {
+    return qtgui_types.QPalette { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_PALETTE)) };
+}
+
+pub func fromTransform(x: in qtgui_types.QTransform) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_TRANSFORM, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toTransform(v: in qtcore_types.QVariant) -> qtgui_types.QTransform {
+    return qtgui_types.QTransform { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_TRANSFORM)) };
+}
+
+pub func fromRegion(x: in qtgui_types.QRegion) -> qtcore_types.QVariant {
+    return qtcore_types.QVariant { raw: unsafe(qt6c_gui_variant_from(GV_REGION, unsafe(cast!(*const void)(x.raw)))) };
+}
+pub func toRegion(v: in qtcore_types.QVariant) -> qtgui_types.QRegion {
+    return qtgui_types.QRegion { raw: unsafe(qt6c_gui_variant_take(unsafe(cast!(*const void)(v.raw)), GV_REGION)) };
+}
+
+// Safely copies an in-memory pixel byte slice into an owned QImage.
+pub func imageFromBytes(data: in [u8], width: i32, height: i32, bytes_per_line: i64, format: i64) -> qtgui_types.QImage {
+    let raw = unsafe(qt6c_gui_image_from_bytes(rt.bytesPtr(data), rt.bytesLen(data), width, height, bytes_per_line, format));
+    return qtgui_types.QImage { raw: raw };
+}

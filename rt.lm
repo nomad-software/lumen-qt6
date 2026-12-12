@@ -1,0 +1,427 @@
+// Runtime support for Lumen Qt6 bindings backed by libqt6c_rt.
+// Provides @layout(C) POD geometry/color types, generational liveness-checked
+// QObject handles, string/bytes/list marshaling, and boxed callback state.
+
+import std.fmt;
+import std.mem;
+import std.ptr;
+
+@layout(C)
+pub struct Qt6cStr {
+    pub data: *inout u8,
+    pub len: isize,
+}
+
+@layout(C)
+pub struct Qt6cList {
+    pub data: *inout void,
+    pub len: isize,
+}
+
+@layout(C)
+pub struct Qt6cMap {
+    pub keys: Qt6cList,
+    pub values: Qt6cList,
+}
+
+@layout(C)
+pub struct QPoint {
+    pub x: i32,
+    pub y: i32,
+}
+
+@layout(C)
+pub struct QPointF {
+    pub x: f64,
+    pub y: f64,
+}
+
+@layout(C)
+pub struct QSize {
+    pub width: i32,
+    pub height: i32,
+}
+
+@layout(C)
+pub struct QSizeF {
+    pub width: f64,
+    pub height: f64,
+}
+
+@layout(C)
+pub struct QRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: i32,
+    pub height: i32,
+}
+
+@layout(C)
+pub struct QRectF {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+@layout(C)
+pub struct QMargins {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+@layout(C)
+pub struct QMarginsF {
+    pub left: f64,
+    pub top: f64,
+    pub right: f64,
+    pub bottom: f64,
+}
+
+@layout(C)
+pub struct QColor {
+    pub r: u8,
+    pub g: u8,
+    pub b: u8,
+    pub a: u8,
+}
+
+@layout(C)
+pub struct Handle {
+    pub slot: u32,
+    pub gen: u32,
+}
+
+@layout(C)
+pub struct Qt6cRgba {
+    pub data: *inout u8,
+    pub width: i32,
+    pub height: i32,
+}
+
+pub const OWN_OWNED: i32 = 0;
+pub const OWN_PARENTED: i32 = 1;
+pub const OWN_BORROWED: i32 = 2;
+
+extern "C" {
+    func malloc(n: usize) -> *inout void;
+    func free(p: *inout void);
+    func strlen(s: *const u8) -> usize;
+
+    func qt6c_rt_init();
+    func qt6c_rt_is_gui_thread() -> bool;
+    func qt6c_rt_app_exists() -> bool;
+    func qt6c_rt_post(f: func(*inout void), ud: *inout void, destroy: func(*inout void)) -> bool;
+    func qt6c_rt_process_events();
+    func qt6c_rt_watch(obj: *inout void);
+    func qt6c_rt_has_parent(obj: *inout void) -> bool;
+    func qt6c_rt_dying(obj: *inout void) -> bool;
+    func qt6c_rt_class_name(obj: *inout void) -> *const u8;
+    func qt6c_rt_delete_qobject(obj: *inout void);
+    func qt6c_rt_disconnect(conn: *inout void);
+    func qt6c_rt_free_connection(conn: *inout void);
+
+    func qt6c_alloc_str(data: *const u8, len: isize) -> Qt6cStr;
+    func qt6c_free_str(s: Qt6cStr);
+    func qt6c_free_list(l: Qt6cList);
+    func qt6c_free_strlist(l: Qt6cList);
+    func qt6c_free_map(m: Qt6cMap);
+
+    func qt6c_h_wrap(p: *inout void, is_qobject: bool, own_state: i32) -> Handle;
+    func qt6c_h_is_null(h: Handle) -> bool;
+    func qt6c_h_alive(h: Handle) -> bool;
+    func qt6c_h_try_ptr(h: Handle) -> *inout void;
+    func qt6c_h_dead_reason(h: Handle) -> *const u8;
+    func qt6c_h_set_state(h: Handle, own_state: i32);
+    func qt6c_h_state(h: Handle) -> i32;
+    func qt6c_h_delete(h: Handle, deleter: func(*inout void)) -> bool;
+    func qt6c_h_mark_dead(h: Handle);
+}
+
+pub func init() {
+    unsafe(qt6c_rt_init());
+}
+
+pub func isGuiThread() -> bool {
+    return unsafe(qt6c_rt_is_gui_thread());
+}
+
+pub func appExists() -> bool {
+    return unsafe(qt6c_rt_app_exists());
+}
+
+pub func processEvents() {
+    unsafe(qt6c_rt_process_events());
+}
+
+pub func post(f: func(*inout void), ud: *inout void, destroy: func(*inout void)) -> bool {
+    return unsafe(qt6c_rt_post(f, ud, destroy));
+}
+
+pub func noopDestroy(p: *inout void) {
+    let _ = p;
+}
+
+pub func nullVoid() -> *inout void {
+    return unsafe(cast!(*inout void)(0usize));
+}
+
+pub func nullConstVoid() -> *const void {
+    return unsafe(cast!(*const void)(0usize));
+}
+
+pub func nullConstU8() -> *const u8 {
+    return unsafe(cast!(*const u8)(0usize));
+}
+
+pub func nullHandle() -> Handle {
+    return Handle { slot: 0u32, gen: 0u32 };
+}
+
+pub func isNull(h: Handle) -> bool {
+    return h.slot == 0u32 && h.gen == 0u32;
+}
+
+pub func isAlive(h: Handle) -> bool {
+    return unsafe(qt6c_h_alive(h));
+}
+
+pub func wrapOwned(p: *inout void, is_qobject: bool) -> Handle {
+    return unsafe(qt6c_h_wrap(p, is_qobject, OWN_OWNED));
+}
+
+pub func wrapParented(p: *inout void, is_qobject: bool) -> Handle {
+    return unsafe(qt6c_h_wrap(p, is_qobject, OWN_PARENTED));
+}
+
+pub func wrapBorrowed(p: *inout void, is_qobject: bool) -> Handle {
+    return unsafe(qt6c_h_wrap(p, is_qobject, OWN_BORROWED));
+}
+
+pub func markParented(h: Handle) {
+    if !isNull(h) {
+        unsafe(qt6c_h_set_state(h, OWN_PARENTED));
+    }
+}
+
+pub func markOwned(h: Handle) {
+    if !isNull(h) {
+        unsafe(qt6c_h_set_state(h, OWN_OWNED));
+    }
+}
+
+pub func handleState(h: Handle) -> i32 {
+    return unsafe(qt6c_h_state(h));
+}
+
+pub func cstrToString(p: *const u8) -> String {
+    if unsafe(cast!(usize)(p) == 0usize) {
+        return String.new();
+    }
+    let n = unsafe(strlen(p));
+    var buf = List.withCap!(u8)(n);
+    for i in 0usize..n {
+        let b = unsafe(*(p.offset(cast!(isize)(i))));
+        buf.push(b);
+    }
+    match String.fromUtf8(buf[0usize..n]) {
+        Ok(s) => { return s; }
+        Err(_) => { return String.new(); }
+    }
+}
+
+pub func usePtr(h: Handle, ctx: in str) -> *inout void {
+    let p = unsafe(qt6c_h_try_ptr(h));
+    if unsafe(cast!(usize)(p) != 0usize) {
+        return p;
+    }
+    let reason = cstrToString(unsafe(qt6c_h_dead_reason(h)));
+    let msg = fmt.sprintf("%s: %s", ctx, reason);
+    panic(msg);
+    return nullVoid();
+}
+
+pub func usePtrOrNull(h: Handle, ctx: in str) -> *inout void {
+    if isNull(h) {
+        return nullVoid();
+    }
+    return usePtr(h, ctx);
+}
+
+func deleteQObjectThunk(p: *inout void) {
+    unsafe(qt6c_rt_delete_qobject(p));
+}
+
+pub func deleteQObject(h: Handle) -> bool {
+    if isNull(h) {
+        return false;
+    }
+    return unsafe(qt6c_h_delete(h, deleteQObjectThunk));
+}
+
+pub func deletePlain(h: Handle, deleter: func(*inout void)) -> bool {
+    if isNull(h) {
+        return false;
+    }
+    return unsafe(qt6c_h_delete(h, deleter));
+}
+
+pub func offsetPtr(p: *inout void, off: isize) -> *inout void {
+    if unsafe(cast!(usize)(p) == 0usize) {
+        return nullVoid();
+    }
+    let bp = unsafe(cast!(*inout u8)(p));
+    return unsafe(cast!(*inout void)(bp.offset(off)));
+}
+
+// Connection handle returned by signal subscriptions.
+// Dropping a Connection frees the C++ QMetaObject::Connection object without
+// disconnecting the signal; call `disconnect()` explicitly to disconnect.
+pub struct Connection {
+    pub raw: *inout void,
+}
+
+func drop(self: inout Connection) {
+    if unsafe(cast!(usize)(self.raw) != 0usize) {
+        unsafe(qt6c_rt_free_connection(self.raw));
+        self.raw = nullVoid();
+    }
+}
+
+pub func disconnect(self: in Connection) {
+    if unsafe(cast!(usize)(self.raw) != 0usize) {
+        unsafe(qt6c_rt_disconnect(self.raw));
+    }
+}
+
+// String & byte-slice helpers
+pub func strPtr(s: in str) -> *const u8 {
+    if s.bytes().len() == 0usize {
+        return nullConstU8();
+    }
+    return unsafe(__slicePtr!(u8)(s.bytes()));
+}
+
+pub func strLen(s: in str) -> isize {
+    return cast!(isize)(s.bytes().len());
+}
+
+pub func bytesPtr(b: in [u8]) -> *const u8 {
+    if b.len() == 0usize {
+        return nullConstU8();
+    }
+    return unsafe(__slicePtr!(u8)(b));
+}
+
+pub func bytesLen(b: in [u8]) -> isize {
+    return cast!(isize)(b.len());
+}
+
+pub func borrowStr(s: Qt6cStr) -> String {
+    if s.len <= 0isize || unsafe(cast!(usize)(s.data) == 0usize) {
+        return String.new();
+    }
+    let n = cast!(usize)(s.len);
+    var buf = List.withCap!(u8)(n);
+    for i in 0usize..n {
+        let b = unsafe(*(s.data.offset(cast!(isize)(i))));
+        buf.push(b);
+    }
+    match String.fromUtf8(buf[0usize..n]) {
+        Ok(res) => { return res; }
+        Err(_) => { return String.new(); }
+    }
+}
+
+pub func takeStr(s: Qt6cStr) -> String {
+    let res = borrowStr(s);
+    unsafe(qt6c_free_str(s));
+    return res;
+}
+
+pub func borrowBytes(s: Qt6cStr) -> List!(u8) {
+    if s.len <= 0isize || unsafe(cast!(usize)(s.data) == 0usize) {
+        return List.new!(u8)();
+    }
+    let n = cast!(usize)(s.len);
+    var buf = List.withCap!(u8)(n);
+    for i in 0usize..n {
+        let b = unsafe(*(s.data.offset(cast!(isize)(i))));
+        buf.push(b);
+    }
+    return buf;
+}
+
+pub func takeBytes(s: Qt6cStr) -> List!(u8) {
+    let res = borrowBytes(s);
+    unsafe(qt6c_free_str(s));
+    return res;
+}
+
+pub func allocStr(s: in str) -> Qt6cStr {
+    return unsafe(qt6c_alloc_str(strPtr(s), strLen(s)));
+}
+
+pub func allocBytes(b: in [u8]) -> Qt6cStr {
+    return unsafe(qt6c_alloc_str(bytesPtr(b), bytesLen(b)));
+}
+
+pub func takeStrList(l: Qt6cList) -> List!(String) {
+    var out = List.new!(String)();
+    if l.len > 0isize && unsafe(cast!(usize)(l.data) != 0usize) {
+        let arr = unsafe(cast!(*const Qt6cStr)(l.data));
+        let n = cast!(usize)(l.len);
+        for i in 0usize..n {
+            let item = unsafe(*(arr.offset(cast!(isize)(i))));
+            out.push(borrowStr(item));
+        }
+    }
+    unsafe(qt6c_free_strlist(l));
+    return out;
+}
+
+pub func packStrList(items: in [String], out_buf: inout List!(u8), out_lens: inout List!(isize)) {
+    for i in 0usize..items.len() {
+        let n = items[i].bytes().len();
+        out_lens.push(cast!(isize)(n));
+        for j in 0usize..n {
+            out_buf.push(items[i].bytes()[j]);
+        }
+    }
+}
+
+pub func freeList(l: Qt6cList) {
+    unsafe(qt6c_free_list(l));
+}
+
+pub func freeMap(m: Qt6cMap) {
+    unsafe(qt6c_free_map(m));
+}
+
+// Generic heap box for moving Lumen callback state across C callbacks and
+// running its destructor when Qt disconnects or destroys the receiver.
+pub func boxAlloc!(T)(val: own T) -> *inout void {
+    var sz = mem.sizeOf!(T)();
+    if sz == 0usize {
+        sz = 1usize;
+    }
+    let raw = unsafe(malloc(sz));
+    if unsafe(cast!(usize)(raw) == 0usize) {
+        panic("qt6.rt.boxAlloc: out of memory");
+    }
+    let typed = unsafe(cast!(*inout T)(raw));
+    ptr.write!(T)(typed, val);
+    return raw;
+}
+
+pub func boxDestroy!(T)(raw: *inout void) {
+    if unsafe(cast!(usize)(raw) == 0usize) {
+        return;
+    }
+    let typed = unsafe(cast!(*const T)(raw));
+    let val = ptr.read!(T)(typed);
+    let _ = val;
+    unsafe(free(raw));
+}

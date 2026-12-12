@@ -1,0 +1,7 @@
+// Generated Qt6 QtMultimediaWidgets module for Lumen.
+// Import types/enums from `qt6.qtmultimediawidgets_types` and individual classes from `qt6.qtmultimediawidgets.<class_lower>`.
+import qt6.qtmultimediawidgets_types;
+
+pub func moduleName() -> str {
+    return "QtMultimediaWidgets";
+}

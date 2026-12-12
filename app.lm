@@ -1,0 +1,58 @@
+// QApplication creation and headless widget screenshot helpers (requires libqt6c_qtwidgets).
+
+import qt6.qtwidgets_types;
+import qt6.rt;
+
+extern "C" {
+    func qt6c_application_new(args: *const u8, lens: *const isize, n: isize) -> *inout void;
+    func qt6c_tools_grab(widget: *inout void) -> rt.Qt6cRgba;
+    func qt6c_rgba_free(img: rt.Qt6cRgba);
+}
+
+// Creates a QApplication from command-line argument strings (at least one entry,
+// e.g. ["myapp"]). Call once from the GUI thread after `qt6.init()`.
+pub func newApplication(args: in [String]) -> qtwidgets_types.QApplication {
+    rt.init();
+    var buf = List.new!(u8)();
+    var lens = List.new!(isize)();
+    if args.len() == 0usize {
+        var fallback = List.new!(String)();
+        fallback.push(String.from("lumen_qt6"));
+        rt.packStrList(fallback[0usize..fallback.len()], buf, lens);
+    } else {
+        rt.packStrList(args, buf, lens);
+    }
+    var bp = rt.nullConstU8();
+    if buf.len() > 0usize {
+        bp = unsafe(__slicePtr!(u8)(buf));
+    }
+    let lp = unsafe(__slicePtr!(isize)(lens));
+    let raw = unsafe(qt6c_application_new(bp, lp, cast!(isize)(lens.len())));
+    return qtwidgets_types.QApplication { h: rt.wrapOwned(raw, true) };
+}
+
+// Owned RGBA8888 screenshot returned by `grabWidget`.
+pub struct RgbaImage {
+    pub width: i32,
+    pub height: i32,
+    pub pixels: List!(u8),
+}
+
+// Renders `w` offscreen to an RGBA8888 image (useful for headless visual verification).
+pub func grabWidget(w: qtwidgets_types.QWidget) -> RgbaImage {
+    let raw = rt.usePtr(w.h, "qt6.app.grabWidget");
+    let img = unsafe(qt6c_tools_grab(raw));
+    var n = 0usize;
+    if img.width > 0 && img.height > 0 {
+        n = cast!(usize)(img.width) * cast!(usize)(img.height) * 4usize;
+    }
+    var pixels = List.withCap!(u8)(n);
+    if n > 0usize && unsafe(cast!(usize)(img.data) != 0usize) {
+        for i in 0usize..n {
+            let b = unsafe(*(img.data.offset(cast!(isize)(i))));
+            pixels.push(b);
+        }
+    }
+    unsafe(qt6c_rgba_free(img));
+    return RgbaImage { width: img.width, height: img.height, pixels: pixels };
+}

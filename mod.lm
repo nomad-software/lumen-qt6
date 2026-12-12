@@ -1,0 +1,40 @@
+// Top-level module for Lumen Qt6 bindings.
+// Submodules:
+//   qt6.rt                  — runtime, POD geometry/color types, generational handles
+//   qt6.app                 — QApplication bootstrap and widget screenshot helper
+//   qt6.<mod>_types         — handle types, value structs (+ drop), enums, upcasts
+//   qt6.<mod>.<class_lower> — per-class constructors, methods, signals, virtual overrides
+
+import qt6.rt;
+
+pub type Handle = rt.Handle;
+pub type Connection = rt.Connection;
+pub type QPoint = rt.QPoint;
+pub type QPointF = rt.QPointF;
+pub type QSize = rt.QSize;
+pub type QSizeF = rt.QSizeF;
+pub type QRect = rt.QRect;
+pub type QRectF = rt.QRectF;
+pub type QMargins = rt.QMargins;
+pub type QMarginsF = rt.QMarginsF;
+pub type QColor = rt.QColor;
+
+pub func init() {
+    rt.init();
+}
+
+pub func isGuiThread() -> bool {
+    return rt.isGuiThread();
+}
+
+pub func appExists() -> bool {
+    return rt.appExists();
+}
+
+pub func processEvents() {
+    rt.processEvents();
+}
+
+pub func post(f: func(*inout void), ud: *inout void, destroy: func(*inout void)) -> bool {
+    return rt.post(f, ud, destroy);
+}
